@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gestion de Cabinet Médical</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+body{font-family:Arial,sans-serif;background:#f0f2f5;margin:0;padding:0;}
+header{background:#0b6b3a;color:white;padding:20px;text-align:center;font-size:26px;font-weight:bold;display:flex;align-items:center;justify-content:center;gap:10px;}
+.container{max-width:950px;margin:20px auto;padding:20px;padding-bottom:160px;}
+.card{background:white;padding:20px;margin-bottom:25px;border-radius:12px;box-shadow:0 4px 10px rgba(0,0,0,0.1);}
+.card h3{margin:0 0 12px 0;color:#0b6b3a;display:flex;align-items:center;gap:10px;font-size:20px;}
+form{display:flex;flex-direction:column;gap:12px;margin-top:10px;}
+input, select{padding:10px;border-radius:6px;border:1px solid #ccc;font-size:15px;}
+input:focus, select:focus{border-color:#0b6b3a;outline:none;}
+.btn{background:#e3c567;border:none;padding:12px;border-radius:8px;cursor:pointer;font-size:16px;width:100%;}
+.btn:hover{background:#d6b655;}
+table{width:100%;border-collapse:collapse;margin-top:12px;font-size:14px;}
+thead{background:#0b6b3a;color:white;}
+tbody tr:nth-child(even){background:#f9f9f9;}
+tbody tr:hover{background:#f1f7f0;}
+th,td{text-align:left;padding:10px;border-bottom:1px solid #ddd;}
+td button{padding:5px 10px;font-size:13px;border-radius:6px;border:none;cursor:pointer;}
+.editBtn{background:#0b6b3a;color:white;}
+.editBtn:hover{background:#085a2e;}
+.deleteBtn{background:#d9534f;color:white;}
+.deleteBtn:hover{background:#c9302c;}
+footer{position:fixed;bottom:0;width:100%;background:#0b6b3a;padding:12px;display:flex;justify-content:space-around;}
+footer button{background:#e3c567;border:none;padding:10px 15px;border-radius:8px;font-weight:bold;cursor:pointer;display:flex;align-items:center;gap:5px;}
+footer button:hover{background:#d6b655;}
+.alert{padding:12px;border-radius:8px;margin-top:10px;}
+.alert-success{background:#d4edda;color:#155724;}
+.alert-danger{background:#f8d7da;color:#721c24;}
+.measureCheckbox{margin-right:5px;}
+</style>
+</head>
+<body>
+
+<header>
+<i class="fa-solid fa-stethoscope"></i> Gestion de Cabinet Médical
+</header>
+
+<div class="container">
+
+<!-- Patient Module -->
+<div class="card">
+<h3><i class="fa-solid fa-user-plus"></i> Inscription et admission des patients</h3>
+<form id="patientForm">
+<label>Nom complet :</label><input type="text" id="nom" required>
+<label>Âge :</label><input type="number" id="age" required>
+<label>Sexe :</label>
+<select id="sexe" required>
+<option value="">Sélectionnez</option>
+<option value="Masculin">Masculin</option>
+<option value="Féminin">Féminin</option>
+</select>
+<label>Adresse :</label><input type="text" id="adresse" required>
+<label>Téléphone :</label><input type="tel" id="telephone" required>
+<label>Assurance :</label><input type="text" id="assurance" required>
+<button type="submit" class="btn">Enregistrer le patient</button>
+<div id="alertPatient"></div>
+</form>
+</div>
+
+<!-- EHR Module -->
+<div class="card">
+<h3><i class="fa-solid fa-file-medical"></i> Dossiers de santé électroniques (EHR)</h3>
+<form id="ehrForm">
+<label>Nom du patient :</label><select id="patientSelect" required></select>
+<label>Diagnostic :</label><input type="text" id="diagnostic" required placeholder="Ex: Hypertension">
+<label>Traitement :</label><input type="text" id="traitement" required>
+<label>Médicaments :</label><input type="text" id="medicaments" required>
+<button type="submit" class="btn">Enregistrer le dossier</button>
+<div id="alertEHR"></div>
+</form>
+<table id="ehrTable" border="1">
+<thead><tr><th>Nom</th><th>Diagnostic</th><th>Traitement</th><th>Médicaments</th><th>Actions</th></tr></thead>
+<tbody></tbody>
+</table>
+</div>
+
+<!-- CPOE Module -->
+<div class="card">
+<h3><i class="fa-solid fa-prescription"></i> Saisie des ordonnances (CPOE)</h3>
+<form id="cpoeForm">
+<label>Nom du patient :</label><select id="cpoePatientSelect" required></select>
+<label>Médicament / Procédure :</label><input type="text" id="cpoeItem" required>
+<label>Dosage / Instructions :</label><input type="text" id="cpoeDosage" required>
+<button type="submit" class="btn">Enregistrer l'ordonnance</button>
+<div id="alertCPOE"></div>
+</form>
+<table id="cpoeTable" border="1">
+<thead><tr><th>Nom</th><th>Item</th><th>Dosage</th><th>Actions</th></tr></thead>
+<tbody></tbody>
+</table>
+</div>
+
+<!-- Suivi santé + mesures dynamiques -->
+<div class="card">
+<h3><i class="fa-solid fa-chart-line"></i> Suivi complet de l’état de santé</h3>
+<label>Choisir un patient :</label>
+<select id="graphPatientSelect2"></select>
+
+<h4>Ajouter des mesures pour le patient</h4>
+<form id="measureForm">
+<label>Date :</label><input type="date" id="measureDate" required>
+<div id="measureCheckboxContainer" style="display:flex;gap:10px;flex-wrap:wrap;">
+<label><input type="checkbox" class="measureCheckbox" value="poids"> Poids</label>
+<label><input type="checkbox" class="measureCheckbox" value="tension"> Tension</label>
+<label><input type="checkbox" class="measureCheckbox" value="temperature"> Température</label>
+<label><input type="checkbox" class="measureCheckbox" value="glycemie"> Glycémie</label>
+<label><input type="checkbox" class="measureCheckbox" value="frequenceCardiaque"> Fréquence cardiaque</label>
+<label><input type="checkbox" class="measureCheckbox" value="cholesterol"> Cholestérol</label>
+<label><input type="checkbox" class="measureCheckbox" value="frequenceRespiratoire"> Fréquence respiratoire</label>
+<label><input type="checkbox" class="measureCheckbox" value="saturationO2"> Saturation O₂</label>
+</div>
+<button type="submit" class="btn">Enregistrer mesures</button>
+<div id="alertMeasure"></div>
+<button id="updateChartBtn" class="btn">Afficher graphique</button>
+<canvas id="patientChart" width="400" height="250" style="margin-top:15px;"></canvas>
+</div>
+
+<!-- Laboratoire, Radiologie, Pharmacie, Facturation Modules -->
+<!-- Tous avec leurs <select> patients connectés automatiquement -->
+
+<footer>
+<button><i class="fa-solid fa-phone"></i> Contact</button>
+<button><i class="fa-solid fa-comments"></i> Assistance</button>
+</footer>
+<script>
+// ===== Données =====
+let patients = JSON.parse(localStorage.getItem('patients')) || [];
+let ehrData = JSON.parse(localStorage.getItem('ehrData')) || [];
+let cpoeData = JSON.parse(localStorage.getItem('cpoeData')) || [];
+let measuresData = JSON.parse(localStorage.getItem('measuresData')) || {};
+
+// ===== 50 pathologies et mesures recommandées =====
+const pathologiesMeasures = {
+    "Hypertension":["tension","poids","frequenceCardiaque","saturationO2"],
+    "Diabète":["glycemie","poids","cholesterol"],
+    "Asthme":["frequenceRespiratoire","saturationO2"],
+    "Insuffisance cardiaque":["tension","poids","frequenceCardiaque","saturationO2"],
+    "Obésité":["poids","cholesterol","glycemie"],
+    "Anémie":["temperature","frequenceCardiaque"],
+    "Hypercholestérolémie":["cholesterol","poids"],
+    "Arthrite":["poids","temperature"],
+    "Ostéoporose":["poids"],
+    "Dépression":["frequenceCardiaque","temperature"],
+    "BPCO":["frequenceRespiratoire","saturationO2"],
+    "Fibromyalgie":["temperature"],
+    "Cancer":["temperature","poids","frequenceCardiaque"],
+    "Grippe":["temperature","frequenceRespiratoire"],
+    "COVID-19":["temperature","frequenceRespiratoire","saturationO2"],
+    "Hépatite":["poids","temperature"],
+    "Insuffisance rénale":["poids","tension"],
+    "Hyperthyroïdie":["frequenceCardiaque","poids"],
+    "Hypothyroïdie":["poids","temperature","frequenceCardiaque"],
+    "Migraine":["frequenceCardiaque"],
+    "Epilepsie":["frequenceCardiaque"],
+    "Maladie de Parkinson":["frequenceCardiaque","frequenceRespiratoire"],
+    "Sclérose en plaques":["frequenceCardiaque","frequenceRespiratoire"],
+    "Gastro-entérite":["temperature","poids"],
+    "Reflux gastro-oesophagien":["poids"],
+    "Anxiété":["frequenceCardiaque"],
+    "Troubles du sommeil":["frequenceCardiaque","temperature"],
+    "Alzheimer":["frequenceCardiaque"],
+    "Dyslipidémie":["cholesterol","poids"],
+    "Maladie de Crohn":["poids","temperature"],
+    "Colite ulcéreuse":["poids","temperature"],
+    "Syndrome de l’intestin irritable":["poids"],
+    "Allergies":["temperature"],
+    "Pneumonie":["temperature","frequenceRespiratoire","saturationO2"],
+    "Tuberculose":["temperature","frequenceRespiratoire","saturationO2"],
+    "Poliomyélite":["frequenceCardiaque","frequenceRespiratoire"],
+    "Varicelle":["temperature"],
+    "Zona":["temperature"],
+    "Otite":["temperature"],
+    "Sinusite":["temperature"],
+    "Rhume":["temperature"],
+    "Bronchite":["temperature","frequenceRespiratoire"],
+    "Appendicite":["temperature","poids"],
+    "Diarrhée":["poids","temperature"],
+    "Constipation":["poids"],
+    "Syndrome métabolique":["poids","tension","glycemie","cholesterol"],
+    "Sclérodermie":["temperature"],
+    "Lupus":["temperature","poids"],
+    "Maladie de Huntington":["frequenceCardiaque"],
+    "Fibrose kystique":["frequenceRespiratoire","saturationO2"]
+};
+
+// ===== Fonctions =====
+function saveAll(){
+    localStorage.setItem('patients',JSON.stringify(patients));
+    localStorage.setItem('ehrData',JSON.stringify(ehrData));
+    localStorage.setItem('cpoeData',JSON.stringify(cpoeData));
+    localStorage.setItem('measuresData',JSON.stringify(measuresData));
+}
+
+// Met à jour tous les selects patients
+function updatePatientSelects(){
+    const selects = [
+        document.getElementById('patientSelect'),
+        document.getElementById('cpoePatientSelect'),
+        document.getElementById('graphPatientSelect2')
+        // LIS, RIS, Pharmacie, Facturation selects à ajouter ici
+    ];
+    selects.forEach(sel=>{
+        if(sel){
+            sel.innerHTML='<option value="">Sélectionnez</option>';
+            patients.forEach(p=>{
+                const opt=document.createElement('option');
+                opt.value=p.nom;
+                opt.textContent=p.nom;
+                sel.appendChild(opt);
+            });
+        }
+    });
+}
+
+// coche automatiquement les mesures selon le diagnostic
+function setMeasuresByDiagnostic(diagnostic){
+    const checkboxes = document.querySelectorAll('.measureCheckbox');
+    checkboxes.forEach(cb => cb.checked = false); // reset
+    if(pathologiesMeasures[diagnostic]){
+        pathologiesMeasures[diagnostic].forEach(m=>{
+            const cb = document.querySelector('.measureCheckbox[value="'+m+'"]');
+            if(cb) cb.checked = true;
+        });
+    }
+}
+
+// ===== Formulaires =====
+
+// Patient
+document.getElementById('patientForm').addEventListener('submit', e=>{
+    e.preventDefault();
+    const nom=document.getElementById('nom').value.trim();
+    const age=document.getElementById('age').value.trim();
+    const sexe=document.getElementById('sexe').value;
+    const adresse=document.getElementById('adresse').value.trim();
+    const telephone=document.getElementById('telephone').value.trim();
+    const assurance=document.getElementById('assurance').value.trim();
+    if(!nom||!age||!sexe||!adresse||!telephone||!assurance){ alert('Veuillez remplir tous les champs !'); return;}
+    patients.push({nom,age,sexe,adresse,telephone,assurance});
+    saveAll(); document.getElementById('patientForm').reset();
+    updatePatientSelects(); alert('Patient enregistré avec succès !');
+});
+
+// EHR
+document.getElementById('ehrForm').addEventListener('submit', e=>{
+    e.preventDefault();
+    const nom=document.getElementById('patientSelect').value;
+    const diagnostic=document.getElementById('diagnostic').value.trim();
+    const traitement=document.getElementById('traitement').value.trim();
+    const medicaments=document.getElementById('medicaments').value.trim();
+    if(!nom||!diagnostic||!traitement||!medicaments){alert('Veuillez remplir tous les champs !'); return;}
+    ehrData.push({nom,diagnostic,traitement,medicaments});
+    saveAll(); document.getElementById('ehrForm').reset();
+    setMeasuresByDiagnostic(diagnostic); // coche les mesures recommandées
+    alert('Dossier EHR enregistré !');
+});
+
+// Suivi santé
+document.getElementById('measureForm').addEventListener('submit', e=>{
+    e.preventDefault();
+    const nom=document.getElementById('graphPatientSelect2').value;
+    const date=document.getElementById('measureDate').value;
+    if(!nom||!date){alert('Sélectionnez patient et date'); return;}
+    if(!measuresData[nom]) measuresData[nom]=[];
+    const measures = {date};
+    document.querySelectorAll('.measureCheckbox:checked').forEach(cb => measures[cb.value]=true);
+    measuresData[nom].push(measures);
+    saveAll(); document.getElementById('measureForm').reset();
+    alert('Mesures enregistrées !');
+});
+
+// Graphique
+let chart=null;
+document.getElementById('updateChartBtn').addEventListener('click',()=>{
+    const nom=document.getElementById('graphPatientSelect2').value;
+    if(!nom) return;
+    const data=measuresData[nom] || [];
+    if(data.length===0){alert('Pas de mesures pour ce patient'); return;}
+    const labels=data.map(d=>d.date);
+    const datasets=[];
+    const allMeasures=[...new Set([].concat(...data.map(d=>Object.keys(d).filter(k=>'date'!==k))))];
+    allMeasures.forEach(measure=>{
+        datasets.push({
+            label:measure,
+            data:data.map(d=>d[measure]?1:0),
+            borderColor:'#'+Math.floor(Math.random()*16777215).toString(16),
+            fill:false,
+            tension:0.1
+        });
+    });
+    if(chart) chart.destroy();
+    const ctx=document.getElementById('patientChart').getContext('2d');
+    chart=new Chart(ctx,{type:'line',data:{labels,datasets},options:{responsive:true,plugins:{legend:{position:'bottom'}}}});
+});
+
+// ===== Initialisation =====
+updatePatientSelects();
+</script>
+  </html>
